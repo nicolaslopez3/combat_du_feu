@@ -60,7 +60,6 @@ class Forest:
         self.V = [[(0, 0) for _ in range(self.size)] for _ in range(self.size)]   # matrice du vent (vx, vy)
         self.states = {"warming":[(i, j) for i in range(self.size) for j in range(self.size)], "drying":[], "to_burn":[], "burning":[], "burned":[]}
         self.dt = dt
-
         
     def init_forest(self):
         n = self.size
@@ -74,12 +73,12 @@ class Forest:
                 rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size,
                                  self.cell_size, color)
 
-    def burning(self, i, j):
+    def show_burning(self, i, j):
         color = rgb_to_hex(255, 0, 0)
         rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size,
                     self.cell_size, color)
 
-    def burned(self, i, j):
+    def show_burned(self, i, j):
         color = rgb_to_hex(0, 0, 0)
         rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size,
                     self.cell_size, color)
@@ -115,7 +114,7 @@ class Forest:
     
     def add_fire(self, i, j):
         self.T[i, j] = 1
-        self.burning(i, j)
+        self.show_burning(i, j)
         self.states["burning"].append((i, j))
         if (i, j) in self.states["warming"]:
             self.states["warming"].remove((i, j))
@@ -139,7 +138,7 @@ class Forest:
 
     def propagation(self, Niter):
         self.Niter = Niter
-        self.fire_ellipse((self.size//2, self.size//2), (self.size//2, self.size//2), 4)
+        self.fire_ellipse((self.size//2, self.size//2), (self.size//2, self.size//2), 10)
         self.prop_diff_finies()
 
     def prop_diff_finies(self):
@@ -187,17 +186,16 @@ class Forest:
                 elif (i, j) in self.states["to_burn"] and self.T[i, j]>=Tcomb:
                     self.states["burning"].append((i, j))
                     self.states["to_burn"].remove((i, j))
-                    self.burning(i, j)
+                    self.show_burning(i, j)
                 elif (i, j) in self.states["burning"] and self.P[i, j]<=Pext:
                     self.states["burned"].append((i, j))
                     self.states["burning"].remove((i, j))
-                    self.burned(i, j)
+                    self.show_burned(i, j)
 
         #print(f"T:{self.T}\n P:{self.P} \n H:{self.H} \n states {self.states}")
         if self.Niter >= 0:
-            self.fenetre.after(100, self.prop_diff_finies)
+            self.fenetre.after(10, self.prop_diff_finies)
             self.Niter-=1
-            
 
 
 if __name__ == "__main__":
@@ -207,7 +205,7 @@ if __name__ == "__main__":
     dt = 1
     forest = Forest(size_forest, fenetre, step_length, dt)
     forest.init_forest()
-    N_step = 100
+    N_step = 300
     forest.propagation(N_step)
     
     fenetre.mainloop()
