@@ -37,13 +37,14 @@ class ZoneAffichage(Canvas):
 
 
 class Forest:
-    def __init__(self, n, fenetre:Fenetre):
+    def __init__(self, n, fenetre:Fenetre, step_length):
+        self.step_length = step_length
         self.fenetre = fenetre
         self.size = n
         self.cell_size = self.fenetre.zone_dessin_size / n
         self.H = 0.5*np.ones((self.size, self.size)) # matrice humidité
         self.T = np.zeros((self.size, self.size))  # matrice température
-        self.P = np.ones((self.size, self.size))  # matrice densité
+        self.P = np.random.random((self.size, self.size))  # matrice densité
         self.A = [[0 for _ in range(self.size)] for _ in range(self.size)]   # matrice altitude
         self.V = [[(0, 0) for _ in range(self.size)] for _ in range(self.size)]   # matrice du vent (vx, vy)
 
@@ -77,10 +78,13 @@ class Propagation:
         self.forest = forest
         self.states = {"warming":[(i, j) for i in range(self.forest.size) for j in range(self.forest.size)], "drying":[], "to_burn":[], "burning":[], "burned":[]}
 
-    def start(self, i, j):
-        self.states["burning"].append((i,j))
-        self.forest.burning(i, j)
-        self.forest.T[i, j] = 1
+    def start(self, i1, i2, j1, j2):
+        for i in range(i1, i2):
+            for j in range(j1, j2):
+                self.states["burning"].append((i,j))
+                self.states["warming"].remove((i, j))
+                self.forest.burning(i, j)
+                self.forest.T[i, j] = 1
 
     def check(self, b):
         i, j = b
@@ -114,16 +118,18 @@ class Propagation:
         P = self.forest.P
         T = self.forest.T
         H = self.forest.H
-        nP, nT, nH = np.zeros((n, n)), np.zeros((n, n)), np.zeros((n, n))
+        dP, dT, dH = np.zeros((n, n)), np.zeros((n, n)), np.zeros((n, n))
 
-        h = 44
-        Cw = 4180
-        Tev = 373
-        Lev = 2250000
+        h = 0.28
+        Cw = 1.74
+        Tev = 0.24
+        Tcomb = 1
+        Lev = 3.12
         Pext = 0.1
-        vr = 0.79
+        vr = 0.0079
         a = 0.2
-        A = 20
+        A = 2
+        Tf = 1200
 
         for i in range(n):
             for j in range(n):
@@ -131,29 +137,29 @@ class Propagation:
 
                 # Traitement des equations du modele pour chaque point
                 if (i, j) in self.states["burning"]:
-                    nT[i, j] = 1
-                    nP[i, j] = P[i, j] #- vr * dt * P[i, j]
+                    dT[i, j] = 0
+                    dP[i, j] = - vr * dt * P[i, j]
                 elif (i, j) in self.states["burned"]:
-                    nT[i, j] = 0
-                    nP[i, j] = Pext
+                    dT[i, j] = -T[i, j]
+                    dP[i, j] = Pext-P[i, j]
                 else:
                     # calcul du terme de convolution
                     for burning in self.states["burning"]:
                         ib, jb = burning
-                        r = ((i-ib)**2+(j-jb)**2)**(1/2)
-                        M+=1/np.pi*(T[ib, jb])**4*a**2/r*np.exp(-A*r)
+                        r = (((i-ib)*self.forest.step_length)**2+((j-jb)*self.forest.step_length)**2)**(1/2)
+                        M+=Tf**4/np.pi*a**2/r*np.exp(-A*r)
 
                     # cas différenciés pour la végétation saine
                     if (i, j) in self.states["warming"]:
-                        nT[i, j] = ((M-h*T[i, j])*dt)/(P[i, j]*(1+H[i, j]*Cw))+T[i, j]
+                        dT[i, j] = ((M - h * T[i, j]) * dt) / (P[i, j] * (1 + H[i, j] * Cw))
                     elif (i, j) in self.states["drying"]:
-                        nH[i, j]=((M-h*H[i, j])*dt)/(-P[i,j]*Lev)+H[i, j]
+                        dH[i, j] = ((M-h*H[i, j])*dt)/(-P[i,j]*Lev)
                     elif (i, j) in self.states["to_burn"]:
-                        nT[i, j] = ((M - h * T[i, j]) * dt) / P[i, j] + T[i, j]
+                        dT[i, j] = ((M - h * T[i, j]) * dt) / P[i, j]
 
-        self.forest.P = nP
-        self.forest.T = nT
-        self.forest.H = nH
+        self.forest.P += dP
+        self.forest.T += dT
+        self.forest.H += dH
 
         for i in range(n):
             for j in range(n):
@@ -163,7 +169,7 @@ class Propagation:
                 elif (i, j) in self.states["drying"] and H[i, j]<=0:
                     self.states["to_burn"].append((i, j))
                     self.states["drying"].remove((i, j))
-                elif (i, j) in self.states["to_burn"] and T[i, j]>=1:
+                elif (i, j) in self.states["to_burn"] and T[i, j]>=Tcomb:
                     self.states["burning"].append((i, j))
                     self.states["to_burn"].remove((i, j))
                     self.forest.burning(i, j)
@@ -172,17 +178,18 @@ class Propagation:
                     self.states["burning"].remove((i, j))
                     self.forest.burned(i, j)
 
+        #print(f"T:{T}\n P:{P} \n H:{H} \n states {self.states}")
         if self.Niter >= 0:
-            self.forest.fenetre.after(1000, self.prop_diff_finies)
+            self.forest.fenetre.after(100, self.prop_diff_finies)
             self.Niter-=1
 
 
 if __name__ == "__main__":
     fenetre = Fenetre()
-    forest = Forest(25, fenetre)
+    forest = Forest(50, fenetre, 5)
     forest.init_forest()
-    prop = Propagation(forest, 10)
-    prop.start(12, 12)
+    prop = Propagation(forest, 100)
+    prop.start(10, 15, 10, 15)
     prop.prop_diff_finies()
     fenetre.mainloop()
 
