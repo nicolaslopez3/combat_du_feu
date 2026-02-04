@@ -1,2 +1,2 @@
-feu\__pycache__*
+feu/__pycache__
 \.idea
