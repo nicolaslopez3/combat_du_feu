@@ -35,7 +35,6 @@ class ZoneAffichage(Canvas):
     def __init__(self, parent, largeur, hauteur):
         Canvas.__init__(self, parent, width=largeur, height=hauteur)
 
-
 class Forest:
     def __init__(self, n, fenetre:Fenetre):
         self.fenetre = fenetre
@@ -68,7 +67,35 @@ class Forest:
         color = rgb_to_hex(0, 0, 0)
         rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size,
                     self.cell_size, color)
-
+        
+    def add_water(self, coord):
+        self.H[coord[0],coord[1]] = 1
+    
+    def water_ellipse(self, foyer_1, foyer_2, a):
+        for i in range(self.size):
+            for j in range(self.size):
+                if np.sqrt((foyer_1[0] - i)**2 + (foyer_1[1] - j)**2) + np.sqrt((foyer_2[0] - i)**2 + (foyer_2[1] - j)**2) <= a:
+                    self.add_water(i, j)
+    
+    def water_rectangle(self, x1, y1, x2, y2):
+        for i in range(min(x1, x2), max(x1, x2)+1):
+            for j in range(min(y1, y2), max(y1, y2)+1):
+                self.add_water(i, j)
+    
+    def cut_trees(self, coord):
+        Pext = 0.1
+        self.P[coord[0],coord[1]] = Pext
+    
+    def cut_trees_ellipse(self, foyer_1, foyer_2, a):
+        for i in range(self.size):
+            for j in range(self.size):
+                if np.sqrt((foyer_1[0] - i)**2 + (foyer_1[1] - j)**2) + np.sqrt((foyer_2[0] - i)**2 + (foyer_2[1] - j)**2) <= a:
+                    self.cut_trees(i, j)
+    
+    def cut_trees_rectangle(self, x1, y1, x2, y2):
+        for i in range(min(x1, x2), max(x1, x2)+1):
+            for j in range(min(y1, y2), max(y1, y2)+1):
+                self.cut_trees(i, j)
 
 class Propagation:
     def __init__(self, forest:Forest, Niter):
