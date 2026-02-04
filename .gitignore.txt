@@ -1,1 +1,2 @@
 feu\__pycache__
+\.idea
