@@ -110,5 +110,3 @@ class Rectangle(Forme):
         self.set_pos(min(x0, x1), min(y0, y1))
         self.__l = abs(x0 - x1)
         self.__h = abs(y0 - y1)
-
-
