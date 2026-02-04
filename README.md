@@ -28,7 +28,7 @@ Auteurs du projet :
 
 Remerciements :
 
-Philippe Michel et Marie Christophette les tuteurs de ce projet d'études
+Philippe Michel et Marie Christophette, tuteurs de ce projet d'études
 
 Patricia Quist, conseillère du projet
 

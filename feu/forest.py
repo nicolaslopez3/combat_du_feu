@@ -181,7 +181,7 @@ if __name__ == "__main__":
     fenetre = Fenetre()
     forest = Forest(25, fenetre)
     forest.init_forest()
-    prop = Propagation(forest, 10)
+    prop = Propagation(forest, 100)
     prop.start(12, 12)
     prop.prop_diff_finies()
     fenetre.mainloop()
