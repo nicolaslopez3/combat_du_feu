@@ -6,11 +6,19 @@ Ce projet d'études s'inscrit dans l'apprentissage à l'école Centrale de Lyon 
 On peut retrouver plus de [documentation](https://pedagogie1.ec-lyon.fr/mod/folder/view.php?id=42866g) sur le moodle de l'école.
 
 ## Installation
-Dans un terminal ouvert à l'emplacement d'installation (dans VScode par exemple), éxecuter la commande
+Dans un terminal ouvert à l'emplacement d'installation (dans VScode par exemple), éxecuter les commandes suivantes
 
-git clone https://gitlab.ec-lyon.fr/nlopez/pe-combat-du-feu.git
+clonage du repo dans le dossier local
+```console git clone https://gitlab.ec-lyon.fr/nlopez/pe-combat-du-feu.git```
 
-lancer main.py
+création d'un environnement virtuel pour ne pas polluer l'environnement global
+```python -m venv .venv```
+
+installation des dépendances nécessaires à l'éxecution du script
+```pip install -r requirements.txt```
+
+éxecution du script
+```python feu\forest.py```
 
 ## Utilisation
 Ce logiciel a pour but d'aider à comprendre et combattre les feux de forêts
@@ -20,11 +28,11 @@ Ce logiciel a pour but d'aider à comprendre et combattre les feux de forêts
 Auteurs du projet :
 
 - Nicolas Lopez
-- Arthur Lavorelle
-- Ynwee Mercier
+- Arthur Lavorel
+- Alexandre Mercier
 - Edgar Billières
-- Lucian Philip
-- Romain Favrebulle
+- Lucian Filip
+- Romain Favre-Bulle
 
 Remerciements :
 
