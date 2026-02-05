@@ -15,6 +15,8 @@ Dans un terminal ouvert à l'emplacement d'installation (dans VScode par exemple
 
 - ```python -m venv .venv```
 
+- ```.\.venv\Scripts\activate```
+
 - ```pip install -r requirements.txt```
 
 - ```python feu\forest.py```
@@ -25,6 +27,8 @@ Chacune de ces commandes correspondent aux actions suivantes :
 - clonage du repo dans le dossier local
 
 - création d'un environnement virtuel pour ne pas polluer l'environnement global
+
+- activation de l'environnement virtuel
 
 - installation des dépendances nécessaires à l'éxecution du script
 
