@@ -1,11 +1,8 @@
 import numpy as np
 import random as rd
-import matplotlib.patches as p
 from tkinter import *
 from formes import Rect
-import time
-import matplotlib.pyplot as plt
-import matplotlib.image as mpimg
+from pynput import keyboard
 
 
 def rgb_to_hex(r, g, b):
@@ -49,17 +46,30 @@ class ZoneAffichage(Canvas):
 
 class Forest:
     def __init__(self, n, fenetre:Fenetre, step_length, dt):
-        self.step_length = step_length
+
         self.fenetre = fenetre
         self.size = n
         self.cell_size = self.fenetre.zone_dessin_size / n
+        
+        self.step_length = step_length
+        self.dt = dt
+        self.Niter = 0
+
         self.H = 0.5*np.ones((self.size, self.size)) # matrice humidité
         self.T = np.zeros((self.size, self.size))  # matrice température
         self.P = np.random.random((self.size, self.size))  # matrice densité
         self.A = [[0 for _ in range(self.size)] for _ in range(self.size)]   # matrice altitude
         self.V = [[(0, 0) for _ in range(self.size)] for _ in range(self.size)]   # matrice du vent (vx, vy)
         self.states = {"warming":[(i, j) for i in range(self.size) for j in range(self.size)], "drying":[], "to_burn":[], "burning":[], "burned":[]}
-        self.dt = dt
+        
+        self.paused = False
+        self.listener = keyboard.Listener(on_press=self.on_press)
+        self.listener.start()
+    
+    def on_press(self, key):
+        print(f"Key {key} pressed")
+        if key == keyboard.Key.space:
+            self.pause()
         
     def init_forest(self):
         n = self.size
@@ -135,6 +145,16 @@ class Forest:
         for i in range(min(x1, x2), max(x1, x2)+1):
             for j in range(min(y1, y2), max(y1, y2)+1):
                 self.add_fire(i, j)
+    
+    def pause(self):
+        if self.paused:
+            self.Niter = self.Niter_mem
+            self.paused = False
+            self.prop_diff_finies()
+        else:
+            self.Niter_mem = self.Niter
+            self.Niter = -1
+            self.paused = True
 
     def propagation(self, Niter):
         self.Niter = Niter
