@@ -11,15 +11,15 @@ On peut retrouver plus de [documentation](https://pedagogie1.ec-lyon.fr/mod/fold
 
 Dans un terminal ouvert à l'emplacement d'installation (dans VScode par exemple), éxecuter les commandes suivantes
 
-- ```console git clone https://gitlab.ec-lyon.fr/nlopez/pe-combat-du-feu.git```
+```console git clone https://gitlab.ec-lyon.fr/nlopez/pe-combat-du-feu.git```
 
-- ```python -m venv .venv```
+```python -m venv .venv```
 
-- ```.\.venv\Scripts\activate```
+```.\.venv\Scripts\activate```
 
-- ```pip install -r requirements.txt```
+```pip install -r requirements.txt```
 
-- ```python feu\forest.py```
+```python feu\forest.py```
 
 
 Chacune de ces commandes correspondent aux actions suivantes :
