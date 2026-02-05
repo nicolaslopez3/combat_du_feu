@@ -1,3 +1,11 @@
-feu\__pycache__\
-\.idea\
-.venv
+# Python cache
+__pycache__/
+*.pyc
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE / Editor
+.vscode/
