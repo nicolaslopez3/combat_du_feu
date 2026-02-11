@@ -123,11 +123,17 @@ class Forest:
         rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size,
                     self.cell_size, color)
     
+    def show_watered(self, i, j):
+        color = rgb_to_hex(0, 0, 255)
+        rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size,
+                    self.cell_size, color)
+    
 
     # Functions to modify the state of the forest
     def add_water(self, i, j):
         self.H[i,j] = 1
         self.T[i,j] = 0
+        self.show_watered(i, j)
     
     def water_ellipse(self, foyer_1, foyer_2, a):
         for i in range(self.size):
