@@ -8,16 +8,6 @@ from pynput import keyboard
 def rgb_to_hex(r, g, b):
     return "#"+('{:02X}' * 3).format(r, g, b)
 
-
-def fonction(x):
-    p = 0.15
-    if x <= -p:
-        return 0
-    elif x >= p:
-        return 1
-    else:
-        return 1/2+x/(2*p)
-
 # Parameters for the fire propagation model
 h = 0.28
 Cw = 1.74
@@ -31,6 +21,7 @@ A = 20
 Tf = 1200
 
 
+# Window and drawing area setup
 class Fenetre(Tk):
     def __init__(self):
         Tk.__init__(self)
@@ -39,14 +30,16 @@ class Fenetre(Tk):
         self.zone_dessin = ZoneAffichage(self, self.zone_dessin_size, self.zone_dessin_size)
         self.zone_dessin.pack(side=TOP)
 
-
 class ZoneAffichage(Canvas):
     def __init__(self, parent, largeur, hauteur):
         Canvas.__init__(self, parent, width=largeur, height=hauteur)
 
+
+# Forest class to manage the state of the forest and the fire propagation
 class Forest:
     def __init__(self, n, fenetre:Fenetre, step_length, dt):
 
+        # General parameters
         self.fenetre = fenetre
         self.size = n
         self.cell_size = self.fenetre.zone_dessin_size / n
@@ -55,34 +48,71 @@ class Forest:
         self.dt = dt
         self.Niter = 0
 
+
+        # State matrices
         self.H = 0.5*np.ones((self.size, self.size)) # matrice humidité
         self.T = np.zeros((self.size, self.size))  # matrice température
-        self.P = np.random.random((self.size, self.size))  # matrice densité
+        self.P = np.random.uniform(0.3, 0.7, (self.size, self.size))  # matrice densité
         self.A = [[0 for _ in range(self.size)] for _ in range(self.size)]   # matrice altitude
         self.V = [[(0, 0) for _ in range(self.size)] for _ in range(self.size)]   # matrice du vent (vx, vy)
         self.states = {"warming":[(i, j) for i in range(self.size) for j in range(self.size)], "drying":[], "to_burn":[], "burning":[], "burned":[]}
         
+
+        # Interaction parameters
         self.paused = False
-        self.listener = keyboard.Listener(on_press=self.on_press)
+        self.listener = keyboard.Listener(on_press=self.on_button_press)
         self.listener.start()
+        self.fenetre.zone_dessin.bind("<Button-1>", self.on_click)
+        self.fenetre.zone_dessin.bind("<ButtonRelease-1>", self.on_click_release)
+        self.mode = "fire"
     
-    def on_press(self, key):
-        print(f"Key {key} pressed")
-        if key == keyboard.Key.space:
-            self.pause()
-        
+
+    # Button press handler
+    def on_button_press(self, key):
+        try:
+            print(f'Key pressed: {key.char}')
+            if key.char == 'w':
+                self.mode = "water"
+            elif key.char == 'f':
+                self.mode = "fire"
+            elif key.char == 'c':
+                self.mode = "cut"
+        except AttributeError:
+            print(f'Special key pressed: {key}')
+            if key == keyboard.Key.space:
+                self.pause()
+
+
+    # Click handlers
+    def on_click(self, event):
+        self.i = max(0, min(self.size - 1, int(event.x // self.cell_size)))
+        self.j = max(0, min(self.size - 1, int(event.y // self.cell_size)))
+    
+    def on_click_release(self, event):
+        i_release = max(0, min(self.size - 1, int(event.x // self.cell_size)))
+        j_release = max(0, min(self.size - 1, int(event.y // self.cell_size)))
+
+        if self.mode == "water":
+            self.water_rectangle(self.i, self.j, i_release, j_release)
+        elif self.mode == "fire":
+            self.fire_rectangle(self.i, self.j, i_release, j_release)
+        elif self.mode == "cut":
+            self.cut_trees_rectangle(self.i, self.j, i_release, j_release)
+
+
+    # Forest drawing
     def init_forest(self):
         n = self.size
         N = n //2
-        points = [(rd.randint(0, n), rd.randint(0, n), 2*rd.uniform(0, 1)-1) for k in range(N)]
 
         for i in range(n):
             for j in range(n):
                 pij = self.P[i,j]
                 color = rgb_to_hex(int(250 - 200 * pij), int(255 - 90 * pij), int(254 - 200 * pij))
-                rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size,
-                                 self.cell_size, color)
+                rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size, self.cell_size, color)
 
+
+    # Funcions for visualization of the fire states
     def show_burning(self, i, j):
         color = rgb_to_hex(255, 0, 0)
         rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size,
@@ -92,9 +122,12 @@ class Forest:
         color = rgb_to_hex(0, 0, 0)
         rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size,
                     self.cell_size, color)
-        
+    
+
+    # Functions to modify the state of the forest
     def add_water(self, i, j):
         self.H[i,j] = 1
+        self.T[i,j] = 0
     
     def water_ellipse(self, foyer_1, foyer_2, a):
         for i in range(self.size):
@@ -110,6 +143,7 @@ class Forest:
     def cut_trees(self, i, j):
         Pext = 0.1
         self.P[i, j] = Pext
+        self.show_burned(i, j)
     
     def cut_trees_ellipse(self, foyer_1, foyer_2, a):
         for i in range(self.size):
@@ -145,7 +179,9 @@ class Forest:
         for i in range(min(x1, x2), max(x1, x2)+1):
             for j in range(min(y1, y2), max(y1, y2)+1):
                 self.add_fire(i, j)
-    
+
+
+    # Function to pause and resume the fire propagation
     def pause(self):
         if self.paused:
             self.Niter = self.Niter_mem
@@ -156,9 +192,9 @@ class Forest:
             self.Niter = -1
             self.paused = True
 
+    # Main function for the fire propagation using finite difference method
     def propagation(self, Niter):
         self.Niter = Niter
-        self.fire_ellipse((self.size//2, self.size//2), (self.size//2, self.size//2), 10)
         self.prop_diff_finies()
 
     def prop_diff_finies(self):
@@ -225,8 +261,6 @@ if __name__ == "__main__":
     dt = 1
     forest = Forest(size_forest, fenetre, step_length, dt)
     forest.init_forest()
-    N_step = 300
+    N_step = 30000
     forest.propagation(N_step)
-    
     fenetre.mainloop()
-
