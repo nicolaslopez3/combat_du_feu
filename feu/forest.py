@@ -30,6 +30,7 @@ class Fenetre(Tk):
         self.zone_dessin = ZoneAffichage(self, self.zone_dessin_size, self.zone_dessin_size)
         self.zone_dessin.pack(side=TOP)
 
+
 class ZoneAffichage(Canvas):
     def __init__(self, parent, largeur, hauteur):
         Canvas.__init__(self, parent, width=largeur, height=hauteur)
@@ -52,11 +53,11 @@ class Forest:
         # State matrices
         self.H = 0.5*np.ones((self.size, self.size)) # matrice humidité
         self.T = np.zeros((self.size, self.size))  # matrice température
-        self.P = np.random.uniform(0.3, 0.7, (self.size, self.size))  # matrice densité
+        self.P = np.random.uniform(0, 1, (self.size, self.size))  # matrice densité
         self.A = [[0 for _ in range(self.size)] for _ in range(self.size)]   # matrice altitude
         self.V = [[(0, 0) for _ in range(self.size)] for _ in range(self.size)]   # matrice du vent (vx, vy)
         self.states = {"warming":[(i, j) for i in range(self.size) for j in range(self.size)], "drying":[], "to_burn":[], "burning":[], "burned":[]}
-        
+        self.rects = np.empty((n, n), dtype=Rect)
 
         # Interaction parameters
         self.paused = False
@@ -109,24 +110,22 @@ class Forest:
             for j in range(n):
                 pij = self.P[i,j]
                 color = rgb_to_hex(int(250 - 200 * pij), int(255 - 90 * pij), int(254 - 200 * pij))
-                rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size, self.cell_size, color)
+                self.rects[i, j] = self.fenetre.zone_dessin.create_rectangle((self.cell_size * i, self.cell_size * j),
+                                                                             (self.cell_size * (i+1), self.cell_size * (j+1)), fill=color)
 
 
     # Funcions for visualization of the fire states
     def show_burning(self, i, j):
         color = rgb_to_hex(255, 0, 0)
-        rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size,
-                    self.cell_size, color)
+        self.fenetre.zone_dessin.itemconfig(self.rects[i, j], fill=color)
 
     def show_burned(self, i, j):
         color = rgb_to_hex(0, 0, 0)
-        rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size,
-                    self.cell_size, color)
+        self.fenetre.zone_dessin.itemconfig(self.rects[i, j], fill=color)
     
     def show_watered(self, i, j):
         color = rgb_to_hex(0, 0, 255)
-        rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size,
-                    self.cell_size, color)
+        self.fenetre.zone_dessin.itemconfig(self.rects[i, j], fill=color)
     
 
     # Functions to modify the state of the forest
@@ -198,6 +197,13 @@ class Forest:
             self.Niter = -1
             self.paused = True
 
+    # Annexes functions for propagation
+    def xhi(self, r):
+        pass
+
+    def Mf(self):
+        pass
+
     # Main function for the fire propagation using finite difference method
     def propagation(self, Niter):
         self.Niter = Niter
@@ -256,13 +262,15 @@ class Forest:
 
         #print(f"T:{self.T}\n P:{self.P} \n H:{self.H} \n states {self.states}")
         if self.Niter >= 0:
-            self.fenetre.after(10, self.prop_diff_finies)
+            self.fenetre.after(1000, self.prop_diff_finies)
             self.Niter-=1
+
+        self.fenetre.zone_dessin.update()
 
 
 if __name__ == "__main__":
     fenetre = Fenetre()
-    size_forest = 30
+    size_forest = 50
     step_length = 1
     dt = 1
     forest = Forest(size_forest, fenetre, step_length, dt)
