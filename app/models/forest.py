@@ -4,8 +4,10 @@ from pynput import keyboard
 from formes import Rect
 from app.models.fenetre import Fenetre
 
+
 def rgb_to_hex(r, g, b):
     return "#"+('{:02X}' * 3).format(r, g, b)
+
 
 # Parameters for the fire propagation model
 h = 0.28
@@ -18,8 +20,6 @@ vr = 0.79
 a = 0.2
 A = 20
 Tf = 1200
-
-
 
 
 # Forest class to manage the state of the forest and the fire propagation
@@ -35,7 +35,6 @@ class Forest:
         self.dt = dt
         self.Niter = 0
 
-
         # State matrices
         self.H = 0.5*np.ones((self.size, self.size)) # matrice humidité
         self.T = np.zeros((self.size, self.size))  # matrice température
@@ -43,7 +42,7 @@ class Forest:
         self.A = [[0 for _ in range(self.size)] for _ in range(self.size)]   # matrice altitude
         self.V = [[(0, 0) for _ in range(self.size)] for _ in range(self.size)]   # matrice du vent (vx, vy)
         self.states = {"warming":[(i, j) for i in range(self.size) for j in range(self.size)], "drying":[], "to_burn":[], "burning":[], "burned":[]}
-        
+        self.rects = np.empty((n, n), dtype=Rect)
 
         # Interaction parameters
         self.paused = False
@@ -52,7 +51,6 @@ class Forest:
         self.fenetre.zone_dessin.bind("<Button-1>", self.on_click)
         self.fenetre.zone_dessin.bind("<ButtonRelease-1>", self.on_click_release)
         self.mode = "fire"
-    
 
     # Button press handler
     def on_button_press(self, key):
@@ -68,7 +66,6 @@ class Forest:
             print(f'Special key pressed: {key}')
             if key == keyboard.Key.space:
                 self.pause()
-
 
     # Click handlers
     def on_click(self, event):
@@ -86,35 +83,28 @@ class Forest:
         elif self.mode == "cut":
             self.cut_trees_rectangle(self.i, self.j, i_release, j_release)
 
-
     # Forest drawing
     def init_forest(self):
         n = self.size
-        N = n //2
 
         for i in range(n):
             for j in range(n):
                 pij = self.P[i,j]
                 color = rgb_to_hex(int(250 - 200 * pij), int(255 - 90 * pij), int(254 - 200 * pij))
-                rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size, self.cell_size, color)
-
+                self.rects[i, j] = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size, self.cell_size, color)
 
     # Funcions for visualization of the fire states
     def show_burning(self, i, j):
         color = rgb_to_hex(255, 0, 0)
-        rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size,
-                    self.cell_size, color)
+        self.fenetre.zone_dessin.itemconfig(self.rects[i, j], fill=color, outline=color)
 
     def show_burned(self, i, j):
         color = rgb_to_hex(0, 0, 0)
-        rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size,
-                    self.cell_size, color)
+        self.fenetre.zone_dessin.itemconfig(self.rects[i, j], fill=color, outline=color)
     
     def show_watered(self, i, j):
         color = rgb_to_hex(0, 0, 255)
-        rect = Rect(self.fenetre.zone_dessin, self.cell_size * i, self.cell_size * j, self.cell_size,
-                    self.cell_size, color)
-    
+        self.fenetre.zone_dessin.itemconfig(self.rects[i, j], fill=color, outline=color)
 
     # Functions to modify the state of the forest
     def add_water(self, i, j):
@@ -172,7 +162,6 @@ class Forest:
         for i in range(min(x1, x2), max(x1, x2)+1):
             for j in range(min(y1, y2), max(y1, y2)+1):
                 self.add_fire(i, j)
-
 
     # Function to pause and resume the fire propagation
     def pause(self):
