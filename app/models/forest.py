@@ -3,24 +3,11 @@ from pynput import keyboard
 
 from app.models.formes import Rect
 from app.models.fenetre import Fenetre
+from app.parameters import *
 
 
 def rgb_to_hex(r, g, b):
     return "#"+('{:02X}' * 3).format(r, g, b)
-
-
-# Parameters for the fire propagation model
-h = 0.28
-Cw = 1.74
-Tev = 0.24
-Tcomb = 1
-Lev = 3.12
-Pext = 0.1
-vr = 0.79
-a = 0.2
-A = 20
-Tf = 1200
-
 
 # Forest class to manage the state of the forest and the fire propagation
 class Forest:

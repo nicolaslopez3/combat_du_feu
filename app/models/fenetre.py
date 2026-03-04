@@ -1,8 +1,7 @@
 
 from app.models.zone_affichage import ZoneAffichage
-from tkinter import Tk, TOP
 
-# Window and drawing area setup
+from tkinter import Tk, TOP
 
 class Fenetre(Tk):
     def __init__(self):
