@@ -1,7 +1,7 @@
 import numpy as np
 from pynput import keyboard
 
-from formes import Rect
+from app.models.formes import Rect
 from app.models.fenetre import Fenetre
 
 
