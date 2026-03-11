@@ -9,3 +9,6 @@ vr = 0.79
 a = 0.2
 A = 20
 Tf = 1200
+
+step_length = 1
+dt = 1
